@@ -1707,6 +1707,16 @@
                 const uniqueSavedTopicsCount = savedTopics.size;
 
                 const materials = await getAllMaterials();
+                
+                // --- FIX: Check if materials is null ---
+                if (!materials) {
+                    // getAllMaterials already showed an error modal.
+                    // Set a specific error message for this tab and stop.
+                    unitsOutput.innerHTML = '<p class="text-red-500">Error al cargar los materiales. No se puede calcular el progreso.</p>';
+                    return; // Stop execution
+                }
+                // --- END FIX ---
+                
                 let totalTopicsCount = 0;
                 if (materials.syllabus && materials.syllabus.trim().length > 0) {
                     // Estima el total de temas contando las líneas no vacías del plan de estudio
