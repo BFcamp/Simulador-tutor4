@@ -332,6 +332,10 @@
                 <button id="tab-units-btn" class="tab-button whitespace-nowrap py-4 px-1 text-base sm:text-lg font-semibold text-gray-500">
                     Repaso por Unidades
                 </button>
+                <!-- NUEVO: Botón Pestaña Hoja de Ruta -->
+                <button id="tab-roadmap-btn" class="tab-button whitespace-nowrap py-4 px-1 text-base sm:text-lg font-semibold text-gray-500">
+                    Hoja de ruta
+                </button>
             </nav>
         </div>
 
@@ -444,17 +448,17 @@
                 </div>
             </div>
 
-        </div>
-    </div>
+            <!-- NUEVO: Pestaña 6: Hoja de ruta -->
+            <div id="tab-roadmap" class="tab-panel space-y-6">
+                <p class="text-base text-gray-600">
+                    Aquí se muestran todas tus preguntas programadas para repasar en el futuro, ordenadas cronológicamente.
+                </p>
+                <div id="roadmap-loader" class="loader" style="display: none;"></div>
+                <div id="roadmap-output" class="min-h-[200px] space-y-4">
+                    <p class="text-gray-500">Selecciona una materia para ver tu hoja de ruta.</p>
+                </div>
+            </div>
 
-    <!-- Modal de Error -->
-    <div id="error-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" style="display: none; opacity: 0;">
-        <div class="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full">
-            <h3 class="text-xl font-bold text-red-600">Error</h3>
-            <p id="error-message" class="mt-2 text-base text-gray-600"></p>
-            <button id="close-modal" class="mt-6 w-full px-4 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 focus:outline-none">
-                Cerrar
-            </button>
         </div>
     </div>
 
@@ -498,6 +502,7 @@
             'tab-ranking': document.getElementById('tab-ranking-btn'),
             'tab-review': document.getElementById('tab-review-btn'),
             'tab-units': document.getElementById('tab-units-btn'), // NUEVO
+            'tab-roadmap': document.getElementById('tab-roadmap-btn'), // NUEVO
         };
         const tabPanels = {
             'tab-material': document.getElementById('tab-material'),
@@ -505,6 +510,7 @@
             'tab-ranking': document.getElementById('tab-ranking'),
             'tab-review': document.getElementById('tab-review'),
             'tab-units': document.getElementById('tab-units'), // NUEVO
+            'tab-roadmap': document.getElementById('tab-roadmap'), // NUEVO
         };
         
         // Pestaña Material
@@ -538,6 +544,10 @@
         // Pestaña Repaso por Unidades
         const unitsLoader = document.getElementById('units-loader'); // NUEVO
         const unitsOutput = document.getElementById('units-output'); // NUEVO
+        
+        // NUEVO: Pestaña Hoja de ruta
+        const roadmapLoader = document.getElementById('roadmap-loader');
+        const roadmapOutput = document.getElementById('roadmap-output');
  
         // General
         const subjectSelector = document.getElementById('subject-selector'); // NUEVO
@@ -648,6 +658,10 @@
             if (newTabId === 'tab-units') {
                 loadUnitsReview();
             }
+            // NUEVO: Cargar datos de la pestaña hoja de ruta si se activa
+            if (newTabId === 'tab-roadmap') {
+                loadRoadmap();
+            }
         }
 
         function showModal(message) {
@@ -728,6 +742,13 @@
                     const answer = card.querySelector('.answer');
                     answer.style.display = answer.style.display === 'none' ? 'block' : 'none';
                     e.target.textContent = answer.style.display === 'none' ? 'Mostrar Respuesta' : 'Ocultar Respuesta';
+                }
+            });
+            
+            // NUEVO: Pestaña Hoja de Ruta
+            roadmapOutput.addEventListener('click', (e) => {
+                if (e.target.closest('.delete-qa-btn')) {
+                    handleDeleteClick(e.target.closest('.delete-qa-btn'));
                 }
             });
         }
@@ -817,6 +838,7 @@
                 clearMaterialUI();
                 clearReviewUI();
                 clearUnitsUI(); // NUEVO
+                clearRoadmapUI(); // NUEVO
                 return;
             }
             
@@ -827,6 +849,10 @@
             // Si el usuario está en la pestaña de unidades, recargarla
             if (currentTab === 'tab-units') {
                 loadUnitsReview();
+            }
+            // NUEVO: Si el usuario está en la pestaña hoja de ruta, recargarla
+            if (currentTab === 'tab-roadmap') {
+                loadRoadmap();
             }
         }
 
@@ -861,6 +887,13 @@
         function clearUnitsUI() {
             unitsOutput.innerHTML = '<p class="text-gray-500">Selecciona una materia para ver el repaso por unidades.</p>';
             document.getElementById('units-progress-container').style.display = 'none'; // NUEVO
+        }
+        
+        /**
+         * NUEVO: Limpia la pestaña de hoja de ruta.
+         */
+        function clearRoadmapUI() {
+            roadmapOutput.innerHTML = '<p class="text-gray-500">Selecciona una materia para ver tu hoja de ruta.</p>';
         }
 
 
@@ -1403,13 +1436,13 @@
 
         async function handleSaveClick(button) {
             const topic = button.dataset.topic;
-            const question = button.dataset.question;
-            const unit = button.dataset.unit || 'Unidad General'; // NUEVO: Obtener la unidad
-            
-            /* --- MODIFICACIÓN: Leer la respuesta desde el div editable --- */
+            /* --- MODIFICACIÓN: Leer la respuesta desde el div editable y LIMPIARLA --- */
             const container = button.closest('.question-item');
             const answerTextEl = container.querySelector('.answer-text');
-            const answer = answerTextEl.innerHTML;
+            let answer = answerTextEl.innerHTML;
+            
+            // Limpiar Markdown por si acaso la IA lo devolvió
+            answer = answer.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
             /* --- FIN DE MODIFICACIÓN --- */
 
             if (!currentSubject) {
@@ -1533,11 +1566,13 @@
             
             const questionP = document.createElement('p');
             questionP.className = 'question';
-            questionP.textContent = doc.question;
+            // --- FIX: Añadir fallback por si doc.question no existe ---
+            questionP.textContent = doc.question || 'Pregunta no encontrada';
             
             const answerP = document.createElement('p');
             answerP.className = 'answer';
-            answerP.innerHTML = doc.answer;
+            // --- FIX: Añadir fallback y reemplazar Markdown a HTML ---
+            answerP.innerHTML = (doc.answer || 'Respuesta no encontrada').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
             
             card.appendChild(deleteBtn);
             card.appendChild(questionP);
@@ -1603,10 +1638,10 @@
             const id = button.dataset.id;
             if (!id) return;
             
-            // Confirmación simple antes de borrar
-            if (!confirm("¿Estás seguro de que quieres borrar esta pregunta permanentemente?")) {
-                return;
-            }
+            // Confirmación simple antes de borrar - ELIMINADA PORQUE NO FUNCIONA
+            // if (!confirm("¿Estás seguro de que quieres borrar esta pregunta permanentemente?")) {
+            //     return;
+            // }
             
             button.disabled = true;
             
@@ -1617,6 +1652,10 @@
                 // Para la pestaña "Unidades", necesitamos recargarla si está activa
                 if (currentTab === 'tab-units') {
                     loadUnitsReview();
+                }
+                // NUEVO: Recargar Hoja de Ruta
+                if (currentTab === 'tab-roadmap') {
+                    loadRoadmap();
                 }
             } catch (error) {
                 console.error("Error al borrar Q&A:", error);
@@ -1723,6 +1762,8 @@
                     totalTopicsCount = materials.syllabus.split('\n').filter(line => line.trim().length > 0).length;
                 }
                 
+                let totalTopicsCount = 0;
+                if (materials.syllabus && materials.syllabus.trim().length > 0) {
                 updateUnitsProgress(uniqueSavedTopicsCount, totalTopicsCount);
                 // --- FIN: Nueva lógica para Progreso General ---
 
@@ -1853,8 +1894,8 @@
 
             try {
                 const result = await callGemini(systemPrompt, userQuery);
-                // --- MODIFICACIÓN: Usar innerHTML para permitir negritas ---
-                rankingOutput.innerHTML = result;
+                // --- MODIFICACIÓN: Usar innerHTML para permitir negritas Y LIMPIAR ---
+                rankingOutput.innerHTML = result.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
             } catch (error) {
                 console.error("Error al generar ranking:", error);
                 showModal(`Error al comunicarse con la IA: ${error.message}`);
@@ -1864,6 +1905,93 @@
                 rankingLoader.style.display = 'none';
                 generateRankingBtn.disabled = false;
             }
+        }
+
+        // --- NUEVO: Funciones para Pestaña "Hoja de ruta" ---
+        async function loadRoadmap() {
+            if (!userId || !currentSubject) {
+                clearRoadmapUI();
+                return;
+            }
+
+            roadmapLoader.style.display = 'block';
+            roadmapOutput.innerHTML = '';
+            const now = new Date();
+
+            try {
+                const q = query(collection(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions'));
+                const querySnapshot = await getDocs(q);
+                
+                let docs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                // Filtrar solo las futuras
+                docs = docs.filter(doc => doc.nextReviewDate && doc.nextReviewDate.toDate() > now);
+                
+                // Ordenar por fecha de repaso (más cercanas primero)
+                docs.sort((a, b) => (a.nextReviewDate?.toMillis() || 0) - (b.nextReviewDate?.toMillis() || 0));
+
+                if (docs.length === 0) {
+                    roadmapOutput.innerHTML = '<p class="text-gray-500">No tienes preguntas programadas para el futuro. ¡Repasa algunas hoy!</p>';
+                    return;
+                }
+                
+                renderRoadmap(docs);
+
+            } catch (error) {
+                console.error("Error cargando la hoja de ruta:", error);
+                roadmapOutput.innerHTML = '<p class="text-red-500">Error al cargar la hoja de ruta.</p>';
+            } finally {
+                roadmapLoader.style.display = 'none';
+            }
+        }
+        
+        function renderRoadmap(docs) {
+            roadmapOutput.innerHTML = '';
+            const dateFormatter = new Intl.DateTimeFormat('es-ES', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+
+            let currentHeader = "";
+
+            docs.forEach(doc => {
+                const reviewDate = doc.nextReviewDate.toDate();
+                const dateString = dateFormatter.format(reviewDate);
+                
+                // Añadir un encabezado de fecha
+                if (dateString !== currentHeader) {
+                    currentHeader = dateString;
+                    const dateHeader = document.createElement('h3');
+                    dateHeader.className = 'text-lg font-semibold text-blue-700 mt-6 pb-1 border-b';
+                    dateHeader.textContent = `Repasar el: ${dateString}`;
+                    roadmapOutput.appendChild(dateHeader);
+                }
+
+                // Crear una tarjeta simplificada (sin botones de rating)
+                const card = document.createElement('div');
+                card.className = 'qa-card'; // Reutilizamos el estilo
+                card.dataset.id = doc.id;
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-qa-btn';
+                deleteBtn.dataset.id = doc.id;
+                deleteBtn.innerHTML = '<svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.502 0c-.34.052-.68.107-1.022.166m11.48 0c.342.052.682.107 1.022.166m-5.462 0a48.108 48.108 0 00-3.478-.397m-1.246 0A48.258 48.258 0 0012 3c-1.37 0-2.714.098-4.022.282m0 0C7.644 3.37 6.64 3.655 5.752 4.043" /></svg>';
+                
+                const questionP = document.createElement('p');
+                questionP.className = 'question';
+                questionP.textContent = doc.question || 'Pregunta no encontrada';
+                
+                const topicP = document.createElement('p');
+                topicP.className = 'text-sm text-gray-500 mt-1';
+                topicP.textContent = `Tema: ${doc.topic || 'Sin Tema'}`;
+
+                card.appendChild(deleteBtn);
+                card.appendChild(questionP);
+                card.appendChild(topicP);
+                
+                roadmapOutput.appendChild(card);
+            });
         }
 
         // --- INICIAR LA APLICACIÓN ---
