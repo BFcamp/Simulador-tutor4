@@ -849,7 +849,7 @@
             });
 
             // Cargar íconos iniciales (NUEVO: movido aquí)
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') { lucide.createIcons(); }
         }
         
         // --- NUEVAS FUNCIONES PARA MANEJO DE MATERIAS ---
@@ -1660,7 +1660,7 @@
                 topicGroupEl.appendChild(questionsContainer);
                 reviewOutput.appendChild(topicGroupEl);
             }
-            lucide.createIcons(); // Actualizar íconos
+            if (typeof lucide !== 'undefined') { lucide.createIcons(); } // Actualizar íconos
         }
 
         // --- NUEVO: Helper para crear tarjetas de Q&A ---
@@ -1738,7 +1738,7 @@
                 // Específico para Q&A en "Repaso por Unidades"
                 if (answerSelector) container.style.display = 'block';
             }
-            if(icon) lucide.createIcons(); // Refrescar el ícono
+            if(icon && typeof lucide !== 'undefined') { lucide.createIcons(); } // Refrescar el ícono
         }
         // --- FIN: Función de Acordeón MODIFICADA ---
 
@@ -1965,7 +1965,7 @@
                     unitsOutput.appendChild(unitGroupEl);
                 }
                 
-                lucide.createIcons(); // Crear todos los íconos del acordeón
+                if (typeof lucide !== 'undefined') { lucide.createIcons(); } // Crear todos los íconos del acordeón
 
             } catch (error) {
                 console.error("Error en loadUnitsReview:", error);
