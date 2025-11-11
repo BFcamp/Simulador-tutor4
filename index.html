@@ -12,15 +12,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Iconos (Lucide) -->
     <script src="https://unpkg.com/lucide-react@latest/dist/umd/lucide.js"></script>
-    <script>
-        // Cargar Lucide al inicio
-        /*
-        document.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-        });
-        */
-        // Se movió la llamada a lucide.createIcons() al listener principal al final del body
-    </script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -192,66 +183,88 @@
         }
         .rate-btn[data-rating="easy"]:hover { background-color: #a7f3d0; }
 
-        /* --- NUEVO: Estilos para Temas Colapsables --- */
+        /* NUEVO: Estilos para Temas Plegables (Pestaña Repasar) */
         .topic-toggle-btn {
             width: 100%;
-            padding: 14px 18px;
+            padding: 16px;
             background-color: #f9fafb; /* gray-50 */
             border: 1px solid #e5e7eb; /* gray-200 */
             border-radius: 8px;
             text-align: left;
-            font-size: 1.1rem;
-            font-weight: 600;
+            font-size: 1.25rem; /* text-xl */
+            font-weight: 600; /* font-semibold */
             color: #1f2937; /* gray-800 */
             display: flex;
             justify-content: space-between;
             align-items: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background-color 0.2s;
+            margin-bottom: 8px; /* Separación entre botones de tema */
         }
         .topic-toggle-btn:hover {
             background-color: #f3f4f6; /* gray-100 */
         }
-        .topic-toggle-btn .chevron-icon {
-            transition: transform 0.2s ease;
-            color: #6b7280; /* gray-500 */
+        .topic-toggle-btn .toggle-icon {
+            transition: transform 0.2s;
         }
-        .topic-toggle-btn.active .chevron-icon {
+        .topic-toggle-btn[aria-expanded="true"] .toggle-icon {
             transform: rotate(180deg);
         }
         .topic-questions-container {
-            display: none;
+            display: none; /* Oculto por defecto */
             padding-left: 16px;
-            margin-left: 16px;
             border-left: 2px solid #d1d5db; /* gray-300 */
-            margin-top: 12px;
-            padding-top: 12px;
+            margin-bottom: 16px; /* Separación después de un grupo de preguntas */
+            /* El espacio entre tarjetas se maneja por .qa-card { margin-bottom } */
         }
+        .topic-questions-container.open {
+            display: block;
+        }
+
+        /* NUEVO: Estilos para Barra de Progreso */
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e5e7eb; /* gray-200 */
+            border-radius: 9999px; /* rounded-full */
+            height: 12px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #2563eb; /* blue-600 */
+            border-radius: 9999px;
+            transition: width 0.5s ease-in-out;
+        }
+
+        /* NUEVO: Estilos para "Repaso por Unidades" */
         .unit-group {
             margin-bottom: 24px;
         }
         .unit-title {
-            font-size: 1.5rem;
-            font-weight: 700;
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 700; /* font-bold */
             color: #111827; /* gray-900 */
-            margin-bottom: 12px;
             padding-bottom: 8px;
             border-bottom: 2px solid #e5e7eb; /* gray-200 */
+            margin-bottom: 16px;
         }
-        /* --- NUEVO: Estilos para Barra de Progreso --- */
-        .progress-bar-container {
-            width: 100%;
-            background-color: #e5e7eb; /* gray-200 */
-            border-radius: 8px;
-            overflow: hidden;
-            margin-top: 16px;
+        .unit-topic-title {
+            font-size: 1.125rem; /* text-lg */
+            font-weight: 600; /* font-semibold */
+            color: #1f2937; /* gray-800 */
+            margin-bottom: 12px;
         }
-        .progress-bar-fill {
-            height: 16px;
-            background-color: #2563eb; /* blue-600 */
-            width: 0%;
-            border-radius: 8px;
-            transition: width 0.5s ease;
+
+        /* NUEVO: Estilos para Hoja de Ruta */
+        .roadmap-date-group {
+            margin-bottom: 24px;
+        }
+        .roadmap-date-title {
+            font-size: 1.25rem; /* text-xl */
+            font-weight: 600; /* font-semibold */
+            color: #1d4ed8; /* blue-700 */
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e5e7eb; /* gray-200 */
+            margin-bottom: 16px;
         }
     </style>
 </head>
@@ -328,11 +341,9 @@
                 <button id="tab-review-btn" class="tab-button whitespace-nowrap py-4 px-1 text-base sm:text-lg font-semibold text-gray-500">
                     Repasar (Hoy)
                 </button>
-                <!-- NUEVO: Botón Pestaña Repaso por Unidades -->
                 <button id="tab-units-btn" class="tab-button whitespace-nowrap py-4 px-1 text-base sm:text-lg font-semibold text-gray-500">
                     Repaso por Unidades
                 </button>
-                <!-- NUEVO: Botón Pestaña Hoja de Ruta -->
                 <button id="tab-roadmap-btn" class="tab-button whitespace-nowrap py-4 px-1 text-base sm:text-lg font-semibold text-gray-500">
                     Hoja de ruta
                 </button>
@@ -409,7 +420,7 @@
             <div id="tab-review" class="tab-panel space-y-6">
                 <div class="flex justify-between items-center mb-4">
                     <p class="text-base text-gray-600">
-                        Preguntas programadas para repasar hoy.
+                        Preguntas programadas para repasar hoy. Haz clic en un tema para ver sus preguntas.
                     </p>
                     <div class="text-right">
                         <p class="text-lg font-semibold text-blue-600">
@@ -422,11 +433,9 @@
                     </div>
                 </div>
                 <div id="review-loader" class="loader" style="display: none;"></div>
-                <div id="review-output" class="min-h-[200px] space-y-4"> <!-- Modificado space-y-4 -->
+                <div id="review-output" class="min-h-[200px] space-y-4">
                     <p class="text-gray-500">Cargando preguntas guardadas...</p>
                 </div>
-
-                <!-- Barra de Progreso MOVIDA a la pestaña Repaso por Unidades -->
             </div>
 
             <!-- NUEVO: Pestaña 5: Repaso por Unidades -->
@@ -438,8 +447,7 @@
                 <div id="units-output" class="min-h-[200px] space-y-4">
                     <p class="text-gray-500">Selecciona una materia para ver el repaso por unidades.</p>
                 </div>
-
-                <!-- NUEVO: Barra de Progreso General (Movida de 'Repasar Hoy') -->
+                <!-- NUEVO: Barra de Progreso General -->
                 <div id="units-progress-container" class="pt-4 border-t border-gray-200" style="display: none;">
                     <p id="units-progress-text" class="text-sm font-medium text-gray-700 text-center mb-2">Progreso General: 0 de 0 (0%)</p>
                     <div class="progress-bar-container">
@@ -451,14 +459,25 @@
             <!-- NUEVO: Pestaña 6: Hoja de ruta -->
             <div id="tab-roadmap" class="tab-panel space-y-6">
                 <p class="text-base text-gray-600">
-                    Aquí se muestran todas tus preguntas programadas para repasar en el futuro, ordenadas cronológicamente.
+                    Preguntas programadas para repasar en el futuro, ordenadas cronológicamente.
                 </p>
                 <div id="roadmap-loader" class="loader" style="display: none;"></div>
                 <div id="roadmap-output" class="min-h-[200px] space-y-4">
-                    <p class="text-gray-500">Selecciona una materia para ver tu hoja de ruta.</p>
+                    <p class="text-gray-500">Cargando preguntas futuras...</p>
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    <!-- Modal de Error -->
+    <div id="error-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" style="display: none; opacity: 0;">
+        <div class="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full">
+            <h3 class="text-xl font-bold text-red-600">Error</h3>
+            <p id="error-message" class="mt-2 text-base text-gray-600"></p>
+            <button id="close-modal" class="mt-6 w-full px-4 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 focus:outline-none">
+                Cerrar
+            </button>
         </div>
     </div>
 
@@ -484,7 +503,9 @@
             onSnapshot,
             deleteDoc,
             updateDoc,
-            getDocs
+            getDocs,
+            where,
+            orderBy // Importar orderBy
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
  
         // --- VARIABLES GLOBALES ---
@@ -493,7 +514,7 @@
         let currentSubject = ''; // NUEVO: Materia seleccionada
         let allSubjects = new Set(); // NUEVO: Lista de materias
         let savedQuestionsUnsubscribe = null; // Para el listener de onSnapshot
-        // let initialDueCount = -1; // ELIMINADO: Ya no se usa para la barra de progreso
+        let futureQuestionsUnsubscribe = null; // NUEVO: Para listener de Hoja de Ruta
  
         // --- ELEMENTOS DEL DOM ---
         const tabButtons = {
@@ -532,22 +553,22 @@
         const rankingLoader = document.getElementById('ranking-loader');
         const rankingOutput = document.getElementById('ranking-output');
 
-        // Pestaña Repasar (Hoy)
+        // Pestaña Repasar
         const reviewLoader = document.getElementById('review-loader');
         const reviewOutput = document.getElementById('review-output');
         const reviewDueCount = document.getElementById('review-due-count');
         const reviewFutureCount = document.getElementById('review-future-count');
-        // const reviewProgressContainer = document.getElementById('review-progress-container'); // ELIMINADO
-        // const reviewProgressBar = document.getElementById('review-progress-bar'); // ELIMINADO
-        // const reviewProgressText = document.getElementById('review-progress-text'); // ELIMINADO
 
         // Pestaña Repaso por Unidades
         const unitsLoader = document.getElementById('units-loader'); // NUEVO
         const unitsOutput = document.getElementById('units-output'); // NUEVO
-        
-        // NUEVO: Pestaña Hoja de ruta
-        const roadmapLoader = document.getElementById('roadmap-loader');
-        const roadmapOutput = document.getElementById('roadmap-output');
+        const unitsProgressContainer = document.getElementById('units-progress-container'); // NUEVO
+        const unitsProgressText = document.getElementById('units-progress-text'); // NUEVO
+        const unitsProgressBar = document.getElementById('units-progress-bar'); // NUEVO
+
+        // Pestaña Hoja de ruta
+        const roadmapLoader = document.getElementById('roadmap-loader'); // NUEVO
+        const roadmapOutput = document.getElementById('roadmap-output'); // NUEVO
  
         // General
         const subjectSelector = document.getElementById('subject-selector'); // NUEVO
@@ -654,13 +675,12 @@
                 }
             });
 
-            // NUEVO: Cargar datos de la pestaña de unidades si se activa
+            // NUEVO: Cargar datos de pestañas al activarlas (si es necesario)
             if (newTabId === 'tab-units') {
                 loadUnitsReview();
             }
-            // NUEVO: Cargar datos de la pestaña hoja de ruta si se activa
             if (newTabId === 'tab-roadmap') {
-                loadRoadmap();
+                setupFutureQuestionsListener();
             }
         }
 
@@ -714,52 +734,34 @@
                 if (e.target.closest('.delete-qa-btn')) {
                     handleDeleteClick(e.target.closest('.delete-qa-btn'));
                 }
-                // Nuevos listeners para Anki
                 if (e.target.closest('.show-answer-btn')) {
                     handleShowAnswerClick(e.target.closest('.show-answer-btn'));
                 }
                 if (e.target.closest('.rate-btn')) {
                     handleRateClick(e.target.closest('.rate-btn'));
                 }
-                // NUEVO: Listener para desplegar temas
+                // NUEVO: Listener para botones plegables de temas
                 if (e.target.closest('.topic-toggle-btn')) {
-                    handleToggleTopic(e.target.closest('.topic-toggle-btn'));
+                    handleTopicToggle(e.target.closest('.topic-toggle-btn'));
                 }
             });
 
-            // NUEVO: Pestaña Repaso por Unidades
+            // Pestaña Repaso por Unidades (solo borrado)
             unitsOutput.addEventListener('click', (e) => {
                 if (e.target.closest('.delete-qa-btn')) {
                     handleDeleteClick(e.target.closest('.delete-qa-btn'));
                 }
-                // NUEVO: Listener para desplegar temas
-                if (e.target.closest('.topic-toggle-btn')) {
-                    handleToggleTopic(e.target.closest('.topic-toggle-btn'));
-                }
-                // NUEVO: Listener para mostrar respuesta (versión simple)
-                if (e.target.closest('.show-answer-simple-btn')) {
-                    const card = e.target.closest('.qa-card');
-                    const answer = card.querySelector('.answer');
-                    answer.style.display = answer.style.display === 'none' ? 'block' : 'none';
-                    e.target.textContent = answer.style.display === 'none' ? 'Mostrar Respuesta' : 'Ocultar Respuesta';
-                }
             });
-            
-            // NUEVO: Pestaña Hoja de Ruta
+
+            // Pestaña Hoja de Ruta (solo borrado)
             roadmapOutput.addEventListener('click', (e) => {
                 if (e.target.closest('.delete-qa-btn')) {
                     handleDeleteClick(e.target.closest('.delete-qa-btn'));
                 }
             });
-        }
 
-        // NUEVO: Manejador para desplegar/colapsar temas
-        function handleToggleTopic(button) {
-            button.classList.toggle('active');
-            const questionContainer = button.nextElementSibling;
-            if (questionContainer && questionContainer.classList.contains('topic-questions-container')) {
-                questionContainer.style.display = button.classList.contains('active') ? 'block' : 'none';
-            }
+            // Cargar íconos iniciales (NUEVO: movido aquí)
+            lucide.createIcons();
         }
         
         // --- NUEVAS FUNCIONES PARA MANEJO DE MATERIAS ---
@@ -845,15 +847,8 @@
             // Ahora que tenemos materia, cargamos todo
             await loadMaterialFromFirestore();
             setupSavedQuestionsListener(); // Esto se reconfigura y se dispara
-            
-            // Si el usuario está en la pestaña de unidades, recargarla
-            if (currentTab === 'tab-units') {
-                loadUnitsReview();
-            }
-            // NUEVO: Si el usuario está en la pestaña hoja de ruta, recargarla
-            if (currentTab === 'tab-roadmap') {
-                loadRoadmap();
-            }
+            setupFutureQuestionsListener(); // NUEVO: Configurar listener de hoja de ruta
+            loadUnitsReview(); // NUEVO: Cargar datos de "Repaso por Unidades"
         }
 
         /**
@@ -877,8 +872,6 @@
             reviewOutput.innerHTML = '<p class="text-gray-500">Selecciona una materia para ver las preguntas.</p>';
             reviewDueCount.textContent = '0';
             reviewFutureCount.textContent = '0';
-            // reviewProgressContainer.style.display = 'none'; // ELIMINADO
-            // initialDueCount = -1; // ELIMINADO
         }
 
         /**
@@ -886,14 +879,18 @@
          */
         function clearUnitsUI() {
             unitsOutput.innerHTML = '<p class="text-gray-500">Selecciona una materia para ver el repaso por unidades.</p>';
-            document.getElementById('units-progress-container').style.display = 'none'; // NUEVO
+            unitsProgressContainer.style.display = 'none';
         }
-        
+
         /**
          * NUEVO: Limpia la pestaña de hoja de ruta.
          */
         function clearRoadmapUI() {
-            roadmapOutput.innerHTML = '<p class="text-gray-500">Selecciona una materia para ver tu hoja de ruta.</p>';
+            if (futureQuestionsUnsubscribe) {
+                futureQuestionsUnsubscribe();
+                futureQuestionsUnsubscribe = null;
+            }
+            roadmapOutput.innerHTML = '<p class="text-gray-500">Selecciona una materia para ver la hoja de ruta.</p>';
         }
 
 
@@ -935,6 +932,8 @@
                 }
                 
                 saveStatus.textContent = "¡Material guardado en la nube exitosamente!";
+                // NUEVO: Recalcular progreso al guardar material (plan de estudios)
+                loadUnitsReview();
                 setTimeout(() => saveStatus.textContent = "", 3000);
 
             } catch (error) {
@@ -1005,7 +1004,7 @@
             } catch (error) {
                 console.error("Error al obtener materiales:", error);
                 showModal("Error al leer los materiales de la base de datos.");
-                return null;
+                return null; // Devolver null en caso de error
             }
         }
 
@@ -1051,7 +1050,6 @@
                             throw new Error("Respuesta de la IA inválida o vacía.");
                         }
                     } else {
-                        // --- INICIO DE LA MEJORA DE ERROR ---
                         const errorBody = await response.text();
                         console.error(`Error ${response.status} en callGemini:`, errorBody);
                         let specificError = errorBody;
@@ -1060,7 +1058,6 @@
                             specificError = errorJson.error?.message || errorBody;
                         } catch (e) { /* No era JSON */ }
                         throw new Error(`Error en API Gemini (${response.status}): ${specificError}`);
-                        // --- FIN DE LA MEJORA DE ERROR ---
                     }
                 } catch (error) {
                     console.error(`Intento ${retries + 1} fallido (callGemini):`, error);
@@ -1106,7 +1103,6 @@
                 });
 
                 if (!response.ok) {
-                    // --- INICIO DE LA MEJORA DE ERROR ---
                     const errorBody = await response.text();
                     console.error(`Error ${response.status} en callGeminiTTS:`, errorBody);
                     let specificError = errorBody;
@@ -1115,7 +1111,6 @@
                         specificError = errorJson.error?.message || errorBody;
                     } catch (e) { /* No era JSON */ }
                     throw new Error(`Error en API TTS (${response.status}): ${specificError}`);
-                    // --- FIN DE LA MEJORA DE ERROR ---
                 }
 
                 const result = await response.json();
@@ -1188,12 +1183,22 @@
                 playerContainer.textContent = "Error al procesar audio.";
             }
         }
+
+        // --- NUEVO: Función para convertir Markdown simple a HTML ---
+        function convertMarkdownToHTML(text) {
+            if (!text) return "";
+            // Negrita: **texto** -> <b>texto</b>
+            // Usamos una regex global para reemplazar todas las instancias
+            let html = text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+            // Podríamos añadir más (ej. *cursiva*), pero por ahora solo negrita
+            return html;
+        }
         
         // --- FUNCIÓN PARA OBTENER RESPUESTA DE IA ---
         
         async function getAnswerForQuestion(question, materials) {
             // --- INICIO DE LA MODIFICACIÓN ---
-            const systemPrompt = "Eres un profesor experto. Responde la siguiente pregunta de examen de forma concisa y directa, basándote en el material de estudio proporcionado. La respuesta debe ser ideal para un examen oral. IMPORTANTE: Para resaltar texto clave, usa las etiquetas HTML <b> y </b>. No utilices ningún otro formato como Markdown (`**`).";
+            const systemPrompt = "Eres un profesor experto. Responde la siguiente pregunta de examen de forma concisa y directa, basándote en el material de estudio proporcionado. La respuesta debe ser ideal para un examen oral. IMPORTANTE: Para resaltar texto clave, usa el formato Markdown `**texto en negrita**`. No utilices ningún otro formato.";
             // --- FIN DE LA MODIFICACIÓN ---
             const userQuery = `
                 Material de Estudio (Contexto):
@@ -1251,15 +1256,14 @@
             }
 
             const questionsPerTopic = questionsSlider.value;
-            
-            // --- NUEVO: Esquema JSON actualizado con "unidad" ---
             const systemPrompt = "Eres un asistente experto en educación que simula un examen oral. Tu tarea es generar preguntas para un examen oral basándote en el material. Debes devolver un objeto JSON.";
+            // --- NUEVO: Esquema JSON actualizado ---
             const jsonSchema = {
                 type: "ARRAY",
                 items: {
                     type: "OBJECT",
                     properties: {
-                        "unidad": { "type": "STRING" }, // NUEVO
+                        "unidad": { "type": "STRING" },
                         "tema": { "type": "STRING" },
                         "preguntas": {
                             "type": "ARRAY",
@@ -1273,7 +1277,6 @@
                 responseMimeType: "application/json",
                 responseSchema: jsonSchema
             };
-            // --- NUEVO: Prompt actualizado pidiendo la "unidad" ---
             const userQuery = `
                 Basado en los siguientes materiales:
                 --- PLAN DE ESTUDIO ---
@@ -1285,8 +1288,8 @@
                 --- FIN EXPERIENCIAS ---
                 Genera una simulación de examen oral. Sigue estas reglas:
                 1. Identifica 3 (tres) temas principales distintos.
-                2. Para CADA uno de los 3 temas, genera exactamente ${questionsPerTopic} preguntas cortas, directas y concisas.
-                3. **IMPORTANTE: Para cada 'tema', identifica a qué 'unidad' o 'módulo' principal pertenece basándote en el 'Plan de Estudio'. Si no encuentras una unidad clara, usa "Unidad General".**
+                2. Para CADA tema, identifica a qué "Unidad" pertenece basándote en el PLAN DE ESTUDIO. Si no encuentras una unidad, usa "Unidad General".
+                3. Para CADA uno de los 3 temas, genera exactamente ${questionsPerTopic} preguntas cortas, directas y concisas.
                 4. Si el material incluye "casos clínicos", intenta que una pregunta sea un caso clínico breve.
                 5. Responde ÚNICAMENTE con el array JSON que cumple el esquema.
             `;
@@ -1318,15 +1321,15 @@
                 
                 const topicTitle = document.createElement('h3');
                 topicTitle.className = 'text-xl font-bold text-blue-800 mb-1';
-                topicTitle.textContent = `Tema: ${topic.tema}`;
-                topicEl.appendChild(topicTitle);
-
-                // NUEVO: Mostrar la unidad
+                topicTitle.textContent = `Tema ${index + 1}: ${topic.tema}`;
+                
+                // NUEVO: Mostrar la Unidad
                 const unitTitle = document.createElement('p');
                 unitTitle.className = 'text-sm font-medium text-gray-500 mb-4';
                 unitTitle.textContent = `(Unidad: ${topic.unidad || 'General'})`;
+                
+                topicEl.appendChild(topicTitle);
                 topicEl.appendChild(unitTitle);
-
 
                 topic.preguntas.forEach((question) => {
                     const qContainer = document.createElement('div');
@@ -1348,7 +1351,7 @@
                         Guardar`;
                     saveButton.dataset.question = question;
                     saveButton.dataset.topic = topic.tema;
-                    saveButton.dataset.unit = topic.unidad || 'Unidad General'; // NUEVO: Guardar la unidad
+                    saveButton.dataset.unit = topic.unidad || 'Unidad General'; // NUEVO: Añadir unidad
                     saveButton.style.display = 'none'; // Oculto hasta que haya respuesta
 
                     const loader = document.createElement('div');
@@ -1389,7 +1392,6 @@
             button.disabled = true;
             loader.style.display = 'inline-block';
             answerTextEl.style.display = 'none';
-            // --- MODIFICACIÓN: Usar innerHTML para permitir negritas ---
             answerTextEl.innerHTML = 'Generando respuesta...';
             audioPlayerContainer.innerHTML = '';
             saveButton.style.display = 'none'; 
@@ -1400,22 +1402,19 @@
                 
                 answerTextEl.style.display = 'block';
                 const answerText = await getAnswerForQuestion(question, materials);
-                // --- MODIFICACIÓN: Usar innerHTML para permitir negritas ---
-                answerTextEl.innerHTML = answerText;
-                // --- NUEVO: Hacer la respuesta editable ---
+                // --- NUEVO: Usar función de conversión ---
+                answerTextEl.innerHTML = convertMarkdownToHTML(answerText);
                 answerTextEl.contentEditable = true;
 
 
-                // --- MODIFICACIÓN: Usar innerHTML para permitir negritas ---
                 answerTextEl.innerHTML += "\n\nGenerando audio...";
-                const { audioData, mimeType } = await callGeminiTTS(answerText.replace(/<b>/g, '').replace(/<\/b>/g, '')); // Quitar HTML para el audio
+                // Quitar Markdown/HTML para el audio
+                const cleanAnswerForTTS = answerText.replace(/\*\*(.*?)\*\*/g, '$1'); 
+                const { audioData, mimeType } = await callGeminiTTS(cleanAnswerForTTS);
                 
-                // --- MODIFICACIÓN: Usar innerHTML para permitir negritas ---
-                answerTextEl.innerHTML = answerText; // Restaurar texto limpio con HTML
+                answerTextEl.innerHTML = convertMarkdownToHTML(answerText); // Restaurar texto limpio con HTML
                 await playAudio(audioData, mimeType, audioPlayerContainer);
 
-                /* --- MODIFICACIÓN: Ya no guardamos la respuesta en el botón, se leerá del div --- */
-                /* saveButton.dataset.answer = answerText; */
                 saveButton.style.display = 'inline-flex'; 
                 saveButton.disabled = false;
                 saveButton.innerHTML = `<svg class="w-4 h-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0111.186 0zM17.593 3.322c.107.014.215.026.32.04a48.196 48.196 0 00-11.83 0c.105-.014.213-.026.32-.04m11.19 0A48.25 48.25 0 0012 3c-2.755 0-5.459.436-8.093 1.262M12 12v3.75m0-9.75v.01" /></svg>
@@ -1423,7 +1422,6 @@
 
             } catch (error) {
                 console.error("Error en handleAnswerClick:", error);
-                // --- MODIFICACIÓN: Usar innerHTML para permitir negritas ---
                 answerTextEl.innerHTML = `Error: ${error.message}`; 
                 answerTextEl.style.display = 'block';
             } finally {
@@ -1436,13 +1434,15 @@
 
         async function handleSaveClick(button) {
             const topic = button.dataset.topic;
-            /* --- MODIFICACIÓN: Leer la respuesta desde el div editable y LIMPIARLA --- */
+            // --- FIX: ESTAS LÍNEAS FALTABAN (Restauradas) ---
+            const question = button.dataset.question;
+            const unit = button.dataset.unit;
+            // --- FIN DEL FIX ---
+            
+            /* --- MODIFICACIÓN: Leer la respuesta desde el div editable --- */
             const container = button.closest('.question-item');
             const answerTextEl = container.querySelector('.answer-text');
-            let answer = answerTextEl.innerHTML;
-            
-            // Limpiar Markdown por si acaso la IA lo devolvió
-            answer = answer.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+            const answer = answerTextEl.innerHTML; // Ya está en HTML (con <b>)
             /* --- FIN DE MODIFICACIÓN --- */
 
             if (!currentSubject) {
@@ -1450,10 +1450,14 @@
                 return;
             }
 
-            if (!topic || !question || !answer) {
-                showModal("Error: no se pudo obtener la información para guardar.");
+            // --- FIX: Comprobar todas las variables ---
+            if (!topic || !question || !answer || !unit) {
+                showModal("Error: no se pudo obtener la información para guardar (faltan datos).");
+                button.disabled = false;
+                button.innerHTML = "Reintentar Guardar";
                 return;
             }
+            // --- FIN DEL FIX ---
 
             button.disabled = true;
             button.innerHTML = "Guardando...";
@@ -1465,7 +1469,7 @@
                     unit: unit, // NUEVO: Guardar la unidad
                     topic: topic,
                     question: question,
-                    answer: answer, // Se guarda la respuesta (posiblemente editada)
+                    answer: answer, // Se guarda la respuesta HTML
                     createdAt: serverTimestamp(),
                     reviewStep: 0,
                     nextReviewDate: serverTimestamp()
@@ -1473,6 +1477,9 @@
 
                 button.innerHTML = "¡Guardado!";
                 answerTextEl.contentEditable = false; // Bloquear edición después de guardar
+                
+                // NUEVO: Recalcular progreso después de guardar
+                loadUnitsReview();
 
             } catch (error) {
                 console.error("Error al guardar Q&A:", error);
@@ -1493,41 +1500,26 @@
 
             reviewLoader.style.display = 'block';
             reviewOutput.innerHTML = '';
-            // initialDueCount = -1; // ELIMINADO
-            // reviewProgressContainer.style.display = 'none'; // ELIMINADO
 
-            const q = query(collection(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions'));
+            const now = new Date();
+            const q = query(
+                collection(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions'),
+                where("nextReviewDate", "<=", now)
+            );
             
             savedQuestionsUnsubscribe = onSnapshot(q, (snapshot) => {
                 reviewLoader.style.display = 'none';
                 
-                const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                const now = new Date();
-
-                const dueDocs = docs.filter(doc => {
-                    return doc.nextReviewDate && doc.nextReviewDate.toDate() <= now;
-                });
+                const dueDocs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 
                 dueDocs.sort((a, b) => (a.nextReviewDate?.toMillis() || 0) - (b.nextReviewDate?.toMillis() || 0));
-
-                const futureDocsCount = docs.length - dueDocs.length;
                 
+                // El conteo de futuras se hace en el listener de 'Hoja de Ruta'
+                // Aquí solo mostramos las que están 'due'
                 reviewDueCount.textContent = dueDocs.length;
-                reviewFutureCount.textContent = futureDocsCount;
-
-                // ELIMINADO: Lógica de barra de progreso diaria
-                // if (initialDueCount === -1) {
-                //     initialDueCount = dueDocs.length;
-                // }
-                // updateReviewProgress(dueDocs.length, initialDueCount);
-
 
                 if (dueDocs.length === 0) {
                     reviewOutput.innerHTML = '<p class="text-gray-500">¡Todo repasado por hoy! Vuelve más tarde.</p>';
-                    // ELIMINADO: Lógica de barra de progreso diaria
-                    // if(initialDueCount > 0) {
-                    //      updateReviewProgress(0, initialDueCount);
-                    // }
                     return;
                 }
                 
@@ -1541,7 +1533,6 @@
                 }, {}); 
 
                 renderSavedQuestions(groupedByTopic);
-                lucide.createIcons(); // Cargar iconos
 
             }, (error) => { 
                 console.error("Error en listener de 'Repasar':", error);
@@ -1550,11 +1541,42 @@
              });
          }
 
-        // ELIMINADO: Función para actualizar barra de progreso diaria
-        // function updateReviewProgress(dueCount, totalCount) { ... }
+        // --- NUEVO: Función para renderizar Pestaña "Repasar (Hoy)" ---
+        function renderSavedQuestions(groupedByTopic) {
+            reviewOutput.innerHTML = '';
+            
+            const sortedTopics = Object.keys(groupedByTopic).sort();
 
-        // --- NUEVO: Función refactorizada para crear tarjetas de Q&A ---
-        function createQACard(doc, includeRating = true) {
+            for (const topic of sortedTopics) {
+                const topicGroupEl = document.createElement('div');
+                topicGroupEl.className = 'topic-group';
+
+                const topicButton = document.createElement('button');
+                topicButton.className = 'topic-toggle-btn';
+                topicButton.setAttribute('aria-expanded', 'false');
+                topicButton.innerHTML = `
+                    <span>${topic} (${groupedByTopic[topic].length})</span>
+                    <span class="toggle-icon" data-lucide="chevron-down"></span>
+                `;
+                
+                const questionsContainer = document.createElement('div');
+                questionsContainer.className = 'topic-questions-container';
+
+                groupedByTopic[topic].forEach(doc => {
+                    // Usamos la nueva función helper
+                    const card = createQACard(doc, true); // true = incluir controles de rating
+                    questionsContainer.appendChild(card);
+                });
+
+                topicGroupEl.appendChild(topicButton);
+                topicGroupEl.appendChild(questionsContainer);
+                reviewOutput.appendChild(topicGroupEl);
+            }
+            lucide.createIcons(); // Actualizar íconos
+        }
+
+        // --- NUEVO: Helper para crear tarjetas de Q&A ---
+        function createQACard(doc, includeRating) {
             const card = document.createElement('div');
             card.className = 'qa-card';
             card.dataset.id = doc.id;
@@ -1566,13 +1588,13 @@
             
             const questionP = document.createElement('p');
             questionP.className = 'question';
-            // --- FIX: Añadir fallback por si doc.question no existe ---
+            // --- FIX: Manejar preguntas corruptas ---
             questionP.textContent = doc.question || 'Pregunta no encontrada';
             
             const answerP = document.createElement('p');
             answerP.className = 'answer';
-            // --- FIX: Añadir fallback y reemplazar Markdown a HTML ---
-            answerP.innerHTML = (doc.answer || 'Respuesta no encontrada').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+            // --- FIX: Convertir markdown y manejar respuestas corruptas ---
+            answerP.innerHTML = convertMarkdownToHTML(doc.answer) || 'Respuesta no encontrada';
             
             card.appendChild(deleteBtn);
             card.appendChild(questionP);
@@ -1592,71 +1614,40 @@
                 `;
                 card.appendChild(ratingControls);
                 card.appendChild(showAnswerBtn); 
-            } else {
-                // Versión simple para la pestaña de Unidades
-                const showAnswerBtn = document.createElement('button');
-                showAnswerBtn.className = 'show-answer-simple-btn show-answer-btn'; // Reutiliza estilo base
-                showAnswerBtn.textContent = 'Mostrar Respuesta';
-                card.appendChild(showAnswerBtn);
             }
 
             return card;
         }
 
-        // --- MODIFICADO: renderSavedQuestions usa la nueva UI colapsable ---
-        function renderSavedQuestions(groupedByTopic) {
-            reviewOutput.innerHTML = '';
-            
-            const sortedTopics = Object.keys(groupedByTopic).sort();
+        // --- NUEVO: Listener para botones plegables ---
+        function handleTopicToggle(button) {
+            const isExpanded = button.getAttribute('aria-expanded') === 'true';
+            const questionsContainer = button.nextElementSibling;
+            const icon = button.querySelector('.toggle-icon');
 
-            for (const topic of sortedTopics) {
-                const topicGroupEl = document.createElement('div');
-                topicGroupEl.className = 'topic-group mb-4';
-
-                const topicBtn = document.createElement('button');
-                topicBtn.className = 'topic-toggle-btn';
-                topicBtn.innerHTML = `
-                    <span>${topic} <span class="text-blue-600 font-semibold">(${groupedByTopic[topic].length})</span></span>
-                    <i data-lucide="chevron-down" class="chevron-icon"></i>
-                `;
-                
-                const questionsContainer = document.createElement('div');
-                questionsContainer.className = 'topic-questions-container';
-                
-                groupedByTopic[topic].forEach(doc => {
-                    const card = createQACard(doc, true); // true = incluir rating
-                    questionsContainer.appendChild(card);
-                });
-
-                topicGroupEl.appendChild(topicBtn);
-                topicGroupEl.appendChild(questionsContainer);
-                reviewOutput.appendChild(topicGroupEl);
+            if (isExpanded) {
+                button.setAttribute('aria-expanded', 'false');
+                questionsContainer.classList.remove('open');
+                icon.dataset.lucide = 'chevron-down';
+            } else {
+                button.setAttribute('aria-expanded', 'true');
+                questionsContainer.classList.add('open');
+                icon.dataset.lucide = 'chevron-up';
             }
+            lucide.createIcons(); // Refrescar el ícono
         }
 
         async function handleDeleteClick(button) {
             const id = button.dataset.id;
             if (!id) return;
             
-            // Confirmación simple antes de borrar - ELIMINADA PORQUE NO FUNCIONA
-            // if (!confirm("¿Estás seguro de que quieres borrar esta pregunta permanentemente?")) {
-            //     return;
-            // }
-            
+            // --- FIX: Eliminado confirm() ---
             button.disabled = true;
             
             try {
                 const docRef = doc(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions', id);
                 await deleteDoc(docRef);
-                // El onSnapshot actualizará la UI automáticamente para la pestaña "Repasar"
-                // Para la pestaña "Unidades", necesitamos recargarla si está activa
-                if (currentTab === 'tab-units') {
-                    loadUnitsReview();
-                }
-                // NUEVO: Recargar Hoja de Ruta
-                if (currentTab === 'tab-roadmap') {
-                    loadRoadmap();
-                }
+                // La tarjeta se borrará automáticamente gracias a onSnapshot
             } catch (error) {
                 console.error("Error al borrar Q&A:", error);
                 showModal(`No se pudo borrar la pregunta: ${error.message}`);
@@ -1717,6 +1708,9 @@
                     nextReviewDate: nextReviewDate
                 });
                 // onSnapshot se encargará de remover la tarjeta de la UI
+                
+                // NUEVO: Recalcular progreso después de calificar
+                loadUnitsReview();
 
             } catch (error) {
                 console.error("Error al actualizar la tarjeta de repaso:", error);
@@ -1746,38 +1740,34 @@
                 const uniqueSavedTopicsCount = savedTopics.size;
 
                 const materials = await getAllMaterials();
-                
-                // --- FIX: Check if materials is null ---
+
+                // --- FIX: Comprobación de 'materials' ---
                 if (!materials) {
-                    // getAllMaterials already showed an error modal.
-                    // Set a specific error message for this tab and stop.
                     unitsOutput.innerHTML = '<p class="text-red-500">Error al cargar los materiales. No se puede calcular el progreso.</p>';
-                    return; // Stop execution
+                    unitsLoader.style.display = 'none';
+                    return; 
                 }
-                // --- END FIX ---
-                
+
                 let totalTopicsCount = 0;
                 if (materials.syllabus && materials.syllabus.trim().length > 0) {
                     // Estima el total de temas contando las líneas no vacías del plan de estudio
                     totalTopicsCount = materials.syllabus.split('\n').filter(line => line.trim().length > 0).length;
                 }
                 
-                let totalTopicsCount = 0;
-                if (materials.syllabus && materials.syllabus.trim().length > 0) {
                 updateUnitsProgress(uniqueSavedTopicsCount, totalTopicsCount);
                 // --- FIN: Nueva lógica para Progreso General ---
 
 
                 if (docs.length === 0) {
                     unitsOutput.innerHTML = '<p class="text-gray-500">Aún no has guardado ninguna pregunta para esta materia.</p>';
+                    unitsLoader.style.display = 'none';
                     return;
                 }
-
-                // Agrupar por Unidad, y luego por Tema
+                
+                // Agrupar por Unidad, luego por Tema
                 const groupedByUnit = docs.reduce((acc, doc) => {
                     const unit = doc.unit || 'Unidad General';
                     const topic = doc.topic || 'Sin Tema';
-                    
                     if (!acc[unit]) {
                         acc[unit] = {};
                     }
@@ -1788,84 +1778,138 @@
                     return acc;
                 }, {});
 
-                renderUnitsReview(groupedByUnit);
-                lucide.createIcons(); // Cargar iconos
+                // Renderizar
+                unitsOutput.innerHTML = '';
+                const sortedUnits = Object.keys(groupedByUnit).sort();
 
-            } catch (error) {
-                console.error("Error cargando el repaso por unidades:", error);
-                unitsOutput.innerHTML = '<p class="text-red-500">Error al cargar las preguntas guardadas.</p>';
-            } finally {
-                unitsLoader.style.display = 'none';
-            }
-        }
-
-        function renderUnitsReview(groupedByUnit) {
-            unitsOutput.innerHTML = '';
-            const sortedUnits = Object.keys(groupedByUnit).sort();
-
-            for (const unit of sortedUnits) {
-                const unitGroupEl = document.createElement('div');
-                unitGroupEl.className = 'unit-group';
-                
-                const unitTitle = document.createElement('h3');
-                unitTitle.className = 'unit-title';
-                unitTitle.textContent = unit;
-                unitGroupEl.appendChild(unitTitle);
-
-                const topicsInUnit = groupedByUnit[unit];
-                const sortedTopics = Object.keys(topicsInUnit).sort();
-
-                for (const topic of sortedTopics) {
-                    const topicGroupEl = document.createElement('div');
-                    topicGroupEl.className = 'topic-group mb-4';
-
-                    const topicBtn = document.createElement('button');
-                    topicBtn.className = 'topic-toggle-btn';
-                    topicBtn.innerHTML = `
-                        <span>${topic} <span class="text-blue-600 font-semibold">(${topicsInUnit[topic].length})</span></span>
-                        <i data-lucide="chevron-down" class="chevron-icon"></i>
-                    `;
+                for (const unit of sortedUnits) {
+                    const unitGroupEl = document.createElement('div');
+                    unitGroupEl.className = 'unit-group';
                     
-                    const questionsContainer = document.createElement('div');
-                    questionsContainer.className = 'topic-questions-container';
+                    const unitTitle = document.createElement('h3');
+                    unitTitle.className = 'unit-title';
+                    unitTitle.textContent = unit;
+                    unitGroupEl.appendChild(unitTitle);
 
-                    topicsInUnit[topic].forEach(doc => {
-                        const card = createQACard(doc, false); // false = sin rating
-                        questionsContainer.appendChild(card);
-                    });
+                    const sortedTopics = Object.keys(groupedByUnit[unit]).sort();
+                    for (const topic of sortedTopics) {
+                        const topicTitle = document.createElement('h4');
+                        topicTitle.className = 'unit-topic-title';
+                        topicTitle.textContent = topic;
+                        unitGroupEl.appendChild(topicTitle);
 
-                    topicGroupEl.appendChild(topicBtn);
-                    topicGroupEl.appendChild(questionsContainer);
-                    unitGroupEl.appendChild(topicGroupEl);
+                        groupedByUnit[unit][topic].forEach(doc => {
+                            // Usamos el helper sin controles de rating
+                            const card = createQACard(doc, false); 
+                            unitGroupEl.appendChild(card);
+                        });
+                    }
+                    unitsOutput.appendChild(unitGroupEl);
                 }
 
-                unitsOutput.appendChild(unitGroupEl);
+            } catch (error) {
+                console.error("Error en loadUnitsReview:", error);
+                unitsOutput.innerHTML = `<p class="text-red-500">Error al cargar las preguntas guardadas: ${error.message}</p>`;
+            } finally {
+                unitsLoader.style.display = 'none';
             }
         }
         
         // --- NUEVO: Función para actualizar barra de progreso general ---
         function updateUnitsProgress(savedCount, totalCount) {
-            const container = document.getElementById('units-progress-container');
-            const textEl = document.getElementById('units-progress-text');
-            const barEl = document.getElementById('units-progress-bar');
-            
             if (totalCount <= 0) {
                 // No mostrar la barra si no hay plan de estudio cargado
-                container.style.display = 'none';
+                unitsProgressContainer.style.display = 'none';
                 return;
             }
             
             const percentage = Math.min(100, (savedCount / totalCount) * 100);
             
-            textEl.textContent = `Progreso General: ${savedCount} de ~${totalCount} temas cubiertos (${Math.round(percentage)}%)`;
-            barEl.style.width = `${percentage}%`;
-            container.style.display = 'block';
+            unitsProgressText.textContent = `Progreso General: ${savedCount} de ~${totalCount} temas cubiertos (${Math.round(percentage)}%)`;
+            unitsProgressBar.style.width = `${percentage}%`;
+            unitsProgressContainer.style.display = 'block';
+        }
+        
+        // --- NUEVO: Funciones para Pestaña "Hoja de ruta" ---
+        function setupFutureQuestionsListener() {
+            if (futureQuestionsUnsubscribe) {
+                futureQuestionsUnsubscribe(); 
+            }
+            if (!userId || !currentSubject) {
+                clearRoadmapUI();
+                return;
+            }
+
+            roadmapLoader.style.display = 'block';
+            roadmapOutput.innerHTML = '';
+
+            const now = new Date();
+            const q = query(
+                collection(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions'),
+                where("nextReviewDate", ">", now),
+                orderBy("nextReviewDate", "asc") // Ordenar por fecha
+            );
+            
+            futureQuestionsUnsubscribe = onSnapshot(q, (snapshot) => {
+                roadmapLoader.style.display = 'none';
+                
+                const futureDocs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                // Actualizar contador en 'Repasar (Hoy)'
+                reviewFutureCount.textContent = futureDocs.length;
+
+                if (futureDocs.length === 0) {
+                    roadmapOutput.innerHTML = '<p class="text-gray-500">No hay preguntas programadas para el futuro.</p>';
+                    return;
+                }
+
+                renderFutureQuestions(futureDocs);
+
+            }, (error) => { 
+                console.error("Error en listener de 'Hoja de ruta':", error);
+                roadmapLoader.style.display = 'none';
+                roadmapOutput.innerHTML = '<p class="text-red-500">Error al cargar las preguntas futuras.</p>';
+             });
         }
 
+        function renderFutureQuestions(docs) {
+            roadmapOutput.innerHTML = '';
+            
+            const groupedByDate = docs.reduce((acc, doc) => {
+                const date = doc.nextReviewDate.toDate().toLocaleDateString('es-ES', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                if (!acc[date]) {
+                    acc[date] = [];
+                }
+                acc[date].push(doc);
+                return acc;
+            }, {});
+
+            for (const date in groupedByDate) {
+                const dateGroupEl = document.createElement('div');
+                dateGroupEl.className = 'roadmap-date-group';
+
+                const dateTitle = document.createElement('h3');
+                dateTitle.className = 'roadmap-date-title';
+                dateTitle.textContent = date;
+                dateGroupEl.appendChild(dateTitle);
+
+                groupedByDate[date].forEach(doc => {
+                    const card = createQACard(doc, false); // Sin rating
+                    dateGroupEl.appendChild(card);
+                });
+
+                roadmapOutput.appendChild(dateGroupEl);
+            }
+        }
+        
+        // --- Ranking ---
          async function handleGenerateRanking() {
             rankingLoader.style.display = 'block';
             generateRankingBtn.disabled = true;
-            // --- MODIFICACIÓN: Usar innerHTML para permitir negritas ---
             rankingOutput.innerHTML = "Analizando experiencias...";
 
             const materials = await getAllMaterials();
@@ -1875,9 +1919,7 @@
                 return;
             }
 
-            // --- INICIO DE LA MODIFICACIÓN ---
-            const systemPrompt = "Eres un asistente de análisis de datos educativos. Tu trabajo es analizar transcripciones de experiencias de exámenes orales y encontrar patrones de frecuencia. IMPORTANTE: Para resaltar texto clave, usa las etiquetas HTML <b> y </b>. No utilices ningún otro formato como Markdown (`**`).";
-            // --- FIN DE LA MODIFICACIÓN ---
+            const systemPrompt = "Eres un asistente de análisis de datos educativos. Tu trabajo es analizar transcripciones de experiencias de exámenes orales y encontrar patrones de frecuencia. IMPORTANTE: Para resaltar texto clave, usa el formato Markdown `**texto en negrita**`. No utilices ningún otro formato.";
             
             const userQuery = `
                 Analiza las siguientes experiencias de exámenes orales:
@@ -1894,12 +1936,10 @@
 
             try {
                 const result = await callGemini(systemPrompt, userQuery);
-                // --- MODIFICACIÓN: Usar innerHTML para permitir negritas Y LIMPIAR ---
-                rankingOutput.innerHTML = result.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+                rankingOutput.innerHTML = convertMarkdownToHTML(result); // Convertir
             } catch (error) {
                 console.error("Error al generar ranking:", error);
                 showModal(`Error al comunicarse con la IA: ${error.message}`);
-                // --- MODIFICACIÓN: Usar innerHTML para permitir negritas ---
                 rankingOutput.innerHTML = "Ocurrió un error al generar el ranking.";
             } finally {
                 rankingLoader.style.display = 'none';
@@ -1907,111 +1947,24 @@
             }
         }
 
-        // --- NUEVO: Funciones para Pestaña "Hoja de ruta" ---
-        async function loadRoadmap() {
-            if (!userId || !currentSubject) {
-                clearRoadmapUI();
-                return;
-            }
-
-            roadmapLoader.style.display = 'block';
-            roadmapOutput.innerHTML = '';
-            const now = new Date();
-
-            try {
-                const q = query(collection(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions'));
-                const querySnapshot = await getDocs(q);
-                
-                let docs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                
-                // Filtrar solo las futuras
-                docs = docs.filter(doc => doc.nextReviewDate && doc.nextReviewDate.toDate() > now);
-                
-                // Ordenar por fecha de repaso (más cercanas primero)
-                docs.sort((a, b) => (a.nextReviewDate?.toMillis() || 0) - (b.nextReviewDate?.toMillis() || 0));
-
-                if (docs.length === 0) {
-                    roadmapOutput.innerHTML = '<p class="text-gray-500">No tienes preguntas programadas para el futuro. ¡Repasa algunas hoy!</p>';
-                    return;
-                }
-                
-                renderRoadmap(docs);
-
-            } catch (error) {
-                console.error("Error cargando la hoja de ruta:", error);
-                roadmapOutput.innerHTML = '<p class="text-red-500">Error al cargar la hoja de ruta.</p>';
-            } finally {
-                roadmapLoader.style.display = 'none';
-            }
-        }
-        
-        function renderRoadmap(docs) {
-            roadmapOutput.innerHTML = '';
-            const dateFormatter = new Intl.DateTimeFormat('es-ES', { 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-            });
-
-            let currentHeader = "";
-
-            docs.forEach(doc => {
-                const reviewDate = doc.nextReviewDate.toDate();
-                const dateString = dateFormatter.format(reviewDate);
-                
-                // Añadir un encabezado de fecha
-                if (dateString !== currentHeader) {
-                    currentHeader = dateString;
-                    const dateHeader = document.createElement('h3');
-                    dateHeader.className = 'text-lg font-semibold text-blue-700 mt-6 pb-1 border-b';
-                    dateHeader.textContent = `Repasar el: ${dateString}`;
-                    roadmapOutput.appendChild(dateHeader);
-                }
-
-                // Crear una tarjeta simplificada (sin botones de rating)
-                const card = document.createElement('div');
-                card.className = 'qa-card'; // Reutilizamos el estilo
-                card.dataset.id = doc.id;
-                
-                const deleteBtn = document.createElement('button');
-                deleteBtn.className = 'delete-qa-btn';
-                deleteBtn.dataset.id = doc.id;
-                deleteBtn.innerHTML = '<svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.502 0c-.34.052-.68.107-1.022.166m11.48 0c.342.052.682.107 1.022.166m-5.462 0a48.108 48.108 0 00-3.478-.397m-1.246 0A48.258 48.258 0 0012 3c-1.37 0-2.714.098-4.022.282m0 0C7.644 3.37 6.64 3.655 5.752 4.043" /></svg>';
-                
-                const questionP = document.createElement('p');
-                questionP.className = 'question';
-                questionP.textContent = doc.question || 'Pregunta no encontrada';
-                
-                const topicP = document.createElement('p');
-                topicP.className = 'text-sm text-gray-500 mt-1';
-                topicP.textContent = `Tema: ${doc.topic || 'Sin Tema'}`;
-
-                card.appendChild(deleteBtn);
-                card.appendChild(questionP);
-                card.appendChild(topicP);
-                
-                roadmapOutput.appendChild(card);
-            });
-        }
-
         // --- INICIAR LA APLICACIÓN ---
-        document.addEventListener('DOMContentLoaded', () => {
-            initializeFirebase();
+        initializeFirebase();
 
-            // --- LISTENERS DEL MODAL DE SINCRONIZACIÓN (¡CORREGIDO!) ---
-            // Estos listeners deben estar activos SIEMPRE, no solo después del login.
-            document.getElementById('save-sync-id').addEventListener('click', () => {
-                const inputId = document.getElementById('sync-id-input').value.trim();
-                if (inputId) {
-                    localStorage.setItem('my_sync_userId', inputId);
-                    window.location.reload(); // Recargar para aplicar el ID
-                } else {
-                    showModal("Por favor, introduce un ID válido.");
-                }
-            });
-
-            // Cargar íconos iniciales
-            lucide.createIcons();
+        // --- LISTENERS DEL MODAL DE SINCRONIZACIÓN ---
+        document.getElementById('save-sync-id').addEventListener('click', () => {
+            const inputId = document.getElementById('sync-id-input').value.trim();
+            if (inputId) {
+                localStorage.setItem('my_sync_userId', inputId);
+                window.location.reload(); // Recargar para aplicar el ID
+            } else {
+                showModal("Por favor, introduce un ID válido.");
+            }
+        });
+        
+        document.getElementById('generate-sync-id').addEventListener('click', () => {
+            const newId = crypto.randomUUID(); // Genera un ID único
+            localStorage.setItem('my_sync_userId', newId);
+            window.location.reload(); // Recargar para aplicar el ID
         });
 
     </script>
