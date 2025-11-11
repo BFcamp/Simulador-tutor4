@@ -127,12 +127,36 @@
             justify-content: center;
             cursor: pointer;
             transition: all 0.2s;
-            /* z-index: 10; */ /* Asegurar que esté por encima si es necesario */
+            z-index: 10; /* Asegurar que esté por encima */
         }
         .qa-card .delete-qa-btn:hover {
             background-color: #fecaca; /* red-200 */
             transform: scale(1.1);
         }
+        
+        /* NUEVO: Botón de Editar */
+        .qa-card .edit-qa-btn {
+            position: absolute;
+            top: 12px;
+            right: 48px; /* Al lado del botón de borrar */
+            background-color: #dbeafe; /* blue-100 */
+            color: #2563eb; /* blue-600 */
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 10;
+        }
+        .qa-card .edit-qa-btn:hover {
+            background-color: #bfdbfe; /* blue-200 */
+            transform: scale(1.1);
+        }
+
         /* Nuevos estilos para SRS */
         .qa-card .show-answer-btn {
             width: 100%;
@@ -295,7 +319,7 @@
         }
         .question-toggle-btn-units .question-text {
             /* El estilo .question lo hereda de .qa-card */
-            padding-right: 40px; /* Espacio para el botón de borrar */
+            padding-right: 80px; /* MODIFICADO: Espacio para dos botones */
         }
         /* Botón de borrar dentro del botón de pregunta */
         .question-toggle-btn-units .delete-qa-btn {
@@ -559,6 +583,43 @@
         </div>
     </div>
 
+    <!-- NUEVO: Modal de Edición de Q&A -->
+    <div id="edit-qa-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-xl p-6 max-w-lg w-full">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Editar Pregunta</h3>
+            <input type="hidden" id="edit-qa-doc-id">
+            
+            <div class="space-y-4">
+                <div>
+                    <label for="edit-qa-unit" class="block text-sm font-medium text-gray-700">Unidad</label>
+                    <input type="text" id="edit-qa-unit" class="w-full mt-1 p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="edit-qa-topic" class="block text-sm font-medium text-gray-700">Tema</label>
+                    <input type="text" id="edit-qa-topic" class="w-full mt-1 p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="edit-qa-question" class="block text-sm font-medium text-gray-700">Pregunta</label>
+                    <textarea id="edit-qa-question" rows="3" class="w-full mt-1 p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500"></textarea>
+                </div>
+                <div>
+                    <label for="edit-qa-answer" class="block text-sm font-medium text-gray-700">Respuesta (en HTML)</label>
+                    <textarea id="edit-qa-answer" rows="5" class="w-full mt-1 p-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="cancel-edit-qa-btn" class="px-4 py-2 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 focus:outline-none">
+                    Cancelar
+                </button>
+                <button id="save-edit-qa-btn" class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 focus:outline-none">
+                    Guardar Cambios
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- FIN MODAL EDICIÓN -->
+
     <!-- Scripts de Firebase -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -656,6 +717,16 @@
         const errorModal = document.getElementById('error-modal');
         const errorMessage = document.getElementById('error-message');
         const closeModalBtn = document.getElementById('close-modal');
+
+        // NUEVO: Elementos del Modal de Edición
+        const editQaModal = document.getElementById('edit-qa-modal');
+        const editQaDocId = document.getElementById('edit-qa-doc-id');
+        const editQaUnit = document.getElementById('edit-qa-unit');
+        const editQaTopic = document.getElementById('edit-qa-topic');
+        const editQaQuestion = document.getElementById('edit-qa-question');
+        const editQaAnswer = document.getElementById('edit-qa-answer');
+        const cancelEditQaBtn = document.getElementById('cancel-edit-qa-btn');
+        const saveEditQaBtn = document.getElementById('save-edit-qa-btn');
 
         // --- INICIALIZACIÓN DE FIREBASE ---
         
@@ -779,10 +850,10 @@
                 tabButtons[tabId].addEventListener('click', () => switchTab(tabId));
             });
             
-            // Modal
+            // Modal de Error
             closeModalBtn.addEventListener('click', hideModal);
             
-            // NUEVO: Listeners de Materia
+            // Listeners de Materia
             addSubjectBtn.addEventListener('click', handleAddSubject);
             subjectSelector.addEventListener('change', handleSubjectChange);
             
@@ -818,7 +889,6 @@
                 if (e.target.closest('.rate-btn')) {
                     handleRateClick(e.target.closest('.rate-btn'));
                 }
-                // NUEVO: Listener para botones plegables de temas
                 if (e.target.closest('.topic-toggle-btn')) {
                     handleAccordionToggle(e.target.closest('.topic-toggle-btn'));
                 }
@@ -830,6 +900,9 @@
                     // Detener que el clic en "borrar" active el clic en "pregunta"
                     e.stopPropagation(); 
                     handleDeleteClick(e.target.closest('.delete-qa-btn'));
+                } else if (e.target.closest('.edit-qa-btn')) { // NUEVO
+                    e.stopPropagation();
+                    handleEditClick(e.target.closest('.edit-qa-btn'));
                 } else if (e.target.closest('.unit-toggle-btn')) {
                     handleAccordionToggle(e.target.closest('.unit-toggle-btn'));
                 } else if (e.target.closest('.topic-toggle-btn-units')) {
@@ -850,6 +923,12 @@
 
             // Cargar íconos iniciales (NUEVO: movido aquí)
             if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+
+            // NUEVO: Listeners para el Modal de Edición
+            cancelEditQaBtn.addEventListener('click', () => {
+                editQaModal.style.display = 'none';
+            });
+            saveEditQaBtn.addEventListener('click', handleSaveChanges);
         }
         
         // --- NUEVAS FUNCIONES PARA MANEJO DE MATERIAS ---
@@ -1824,6 +1903,71 @@
             }
         }
 
+        // --- INICIO: NUEVAS funciones para Edición ---
+        async function handleEditClick(button) {
+            const id = button.dataset.id;
+            if (!id) return;
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions', id);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    editQaDocId.value = id;
+                    editQaUnit.value = data.unit || 'Unidad General';
+                    editQaTopic.value = data.topic || 'Sin Tema';
+                    editQaQuestion.value = data.question || '';
+                    editQaAnswer.value = data.answer || ''; // Esto es HTML, se edita como texto
+                    
+                    editQaModal.style.display = 'flex';
+                } else {
+                    showModal("Error: No se pudo encontrar la pregunta para editar.");
+                }
+            } catch (error) {
+                console.error("Error al cargar pregunta para editar:", error);
+                showModal(`Error al cargar: ${error.message}`);
+            }
+        }
+
+        async function handleSaveChanges() {
+            const id = editQaDocId.value;
+            const newUnit = editQaUnit.value.trim() || 'Unidad General';
+            const newTopic = editQaTopic.value.trim() || 'Sin Tema';
+            const newQuestion = editQaQuestion.value.trim();
+            const newAnswer = editQaAnswer.value; // El usuario edita el HTML (o texto plano)
+
+            if (!id || !newQuestion || !newAnswer) {
+                showModal("Error: La pregunta y la respuesta no pueden estar vacías.");
+                return;
+            }
+
+            saveEditQaBtn.disabled = true;
+            saveEditQaBtn.textContent = 'Guardando...';
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions', id);
+                await updateDoc(docRef, {
+                    unit: newUnit,
+                    topic: newTopic,
+                    question: newQuestion,
+                    answer: newAnswer
+                });
+
+                editQaModal.style.display = 'none';
+                loadUnitsReview(); // Recargar la vista de unidades
+
+            } catch (error) {
+                console.error("Error al guardar cambios:", error);
+                showModal(`Error al guardar: ${error.message}`);
+            } finally {
+                saveEditQaBtn.disabled = false;
+                saveEditQaBtn.textContent = 'Guardar Cambios';
+            }
+        }
+        // --- FIN: NUEVAS funciones para Edición ---
+
+
         // --- INICIO: Función MODIFICADA para "Repaso por Unidades" ---
         async function loadUnitsReview() {
             if (!userId || !currentSubject) {
@@ -1948,8 +2092,16 @@
                             deleteBtn.dataset.id = doc.id;
                             deleteBtn.innerHTML = '<svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.502 0c-.34.052-.68.107-1.022.166m11.48 0c.342.052.682.107 1.022.166m-5.462 0a48.108 48.108 0 00-3.478-.397m-1.246 0A48.258 48.258 0 0012 3c-1.37 0-2.714.098-4.022.282m0 0C7.644 3.37 6.64 3.655 5.752 4.043" /></svg>';
 
+                            // NUEVO: Botón de Editar
+                            const editBtn = document.createElement('button');
+                            editBtn.className = 'edit-qa-btn';
+                            editBtn.dataset.id = doc.id;
+                            editBtn.innerHTML = '<svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" /></svg>';
+
+
                             questionContent.appendChild(questionText);
                             questionContent.appendChild(deleteBtn);
+                            questionContent.appendChild(editBtn); // AÑADIR BOTÓN
                             questionButton.appendChild(questionContent);
 
                             // Contenedor de Respuesta (oculto)
