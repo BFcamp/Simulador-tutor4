@@ -127,6 +127,7 @@
             justify-content: center;
             cursor: pointer;
             transition: all 0.2s;
+            /* z-index: 10; */ /* Asegurar que esté por encima si es necesario */
         }
         .qa-card .delete-qa-btn:hover {
             background-color: #fecaca; /* red-200 */
@@ -235,24 +236,101 @@
             transition: width 0.5s ease-in-out;
         }
 
-        /* NUEVO: Estilos para "Repaso por Unidades" */
+        /* --- INICIO: NUEVOS Estilos para "Repaso por Unidades" (Acordeón) --- */
         .unit-group {
-            margin-bottom: 24px;
+            margin-bottom: 16px;
         }
-        .unit-title {
+        .unit-toggle-btn {
+            width: 100%;
+            padding: 12px 0px;
+            background-color: transparent;
+            text-align: left;
             font-size: 1.5rem; /* text-2xl */
             font-weight: 700; /* font-bold */
             color: #111827; /* gray-900 */
-            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             border-bottom: 2px solid #e5e7eb; /* gray-200 */
             margin-bottom: 16px;
         }
-        .unit-topic-title {
+        .unit-toggle-btn .toggle-icon { transition: transform 0.2s; }
+        .unit-toggle-btn[aria-expanded="true"] .toggle-icon { transform: rotate(180deg); }
+        .unit-topics-container {
+            display: none;
+            padding-left: 16px;
+            border-left: 2px solid #d1d5db; /* gray-300 */
+        }
+        .unit-topics-container.open { display: block; }
+        
+        /* Tema (reutiliza .topic-toggle-btn pero con clase JS .topic-toggle-btn-units) */
+        .topic-toggle-btn-units {
             font-size: 1.125rem; /* text-lg */
             font-weight: 600; /* font-semibold */
-            color: #1f2937; /* gray-800 */
+        }
+        /* Contenedor de preguntas (reutiliza .topic-questions-container) */
+
+        .qa-wrapper-units {
             margin-bottom: 12px;
         }
+        
+        /* Botón de Pregunta (reutiliza .qa-card para el borde y padding) */
+        .question-toggle-btn-units {
+            width: 100%;
+            text-align: left;
+            margin-bottom: 0; /* qa-wrapper se encarga del margen */
+            transition: background-color 0.2s;
+            position: relative; /* Para que el delete-qa-btn se posicione bien */
+        }
+        .question-toggle-btn-units:hover {
+            background-color: #f9fafb; /* gray-50 */
+        }
+        /* Contenido de la pregunta dentro del botón */
+        .question-toggle-btn-units .question-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            /* El padding lo da .qa-card */
+        }
+        .question-toggle-btn-units .question-text {
+            /* El estilo .question lo hereda de .qa-card */
+            padding-right: 40px; /* Espacio para el botón de borrar */
+        }
+        /* Botón de borrar dentro del botón de pregunta */
+        .question-toggle-btn-units .delete-qa-btn {
+            /* Posición absoluta heredada de .qa-card .delete-qa-btn */
+            position: absolute; 
+            top: 12px;
+            right: 12px;
+        }
+        
+        /* Contenedor de Respuesta */
+        .answer-container-units {
+            display: none; /* Oculto por defecto */
+            /* Reutiliza estilos de .answer */
+            font-size: 0.9rem;
+            color: #4b5563;
+            white-space: pre-wrap;
+            /* Estilos de contenedor */
+            padding: 12px 16px;
+            background-color: #f9fafb; /* gray-50 */
+            border: 1px solid #e5e7eb;
+            border-top: 0;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+        }
+        .answer-container-units.open {
+            display: block;
+        }
+        
+        /* Ajuste de bordes cuando la pregunta está abierta */
+        .question-toggle-btn-units[aria-expanded="true"].qa-card {
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            background-color: #f9fafb; /* gray-50 */
+        }
+        /* --- FIN: NUEVOS Estilos para "Repaso por Unidades" --- */
 
         /* NUEVO: Estilos para Hoja de Ruta */
         .roadmap-date-group {
@@ -742,16 +820,26 @@
                 }
                 // NUEVO: Listener para botones plegables de temas
                 if (e.target.closest('.topic-toggle-btn')) {
-                    handleTopicToggle(e.target.closest('.topic-toggle-btn'));
+                    handleAccordionToggle(e.target.closest('.topic-toggle-btn'));
                 }
             });
 
-            // Pestaña Repaso por Unidades (solo borrado)
+            // --- INICIO: Listener MODIFICADO para Repaso por Unidades ---
             unitsOutput.addEventListener('click', (e) => {
                 if (e.target.closest('.delete-qa-btn')) {
+                    // Detener que el clic en "borrar" active el clic en "pregunta"
+                    e.stopPropagation(); 
                     handleDeleteClick(e.target.closest('.delete-qa-btn'));
+                } else if (e.target.closest('.unit-toggle-btn')) {
+                    handleAccordionToggle(e.target.closest('.unit-toggle-btn'));
+                } else if (e.target.closest('.topic-toggle-btn-units')) {
+                    handleAccordionToggle(e.target.closest('.topic-toggle-btn-units'));
+                } else if (e.target.closest('.question-toggle-btn-units')) {
+                    // El selector de respuesta es específico para este nivel
+                    handleAccordionToggle(e.target.closest('.question-toggle-btn-units'), '.answer-container-units');
                 }
             });
+            // --- FIN: Listener MODIFICADO para Repaso por Unidades ---
 
             // Pestaña Hoja de Ruta (solo borrado)
             roadmapOutput.addEventListener('click', (e) => {
@@ -1619,23 +1707,40 @@
             return card;
         }
 
-        // --- NUEVO: Listener para botones plegables ---
-        function handleTopicToggle(button) {
+        // --- INICIO: Función de Acordeón MODIFICADA ---
+        /**
+         * NUEVO: Manejador genérico para todos los acordeones
+         * @param {HTMLElement} button - El botón que fue clickeado
+         * @param {string} [answerSelector] - Selector opcional para buscar la respuesta (para Q&A)
+         */
+        function handleAccordionToggle(button, answerSelector = null) {
             const isExpanded = button.getAttribute('aria-expanded') === 'true';
-            const questionsContainer = button.nextElementSibling;
-            const icon = button.querySelector('.toggle-icon');
+            
+            // Determinar qué contenedor abrir/cerrar
+            const container = answerSelector 
+                ? button.closest('.qa-wrapper-units').querySelector(answerSelector)
+                : button.nextElementSibling;
+            
+            if (!container) return;
+            
+            const icon = button.querySelector('.toggle-icon'); // Puede ser null para preguntas
 
             if (isExpanded) {
                 button.setAttribute('aria-expanded', 'false');
-                questionsContainer.classList.remove('open');
-                icon.dataset.lucide = 'chevron-down';
+                container.classList.remove('open');
+                if (icon) icon.dataset.lucide = 'chevron-down';
+                // Específico para Q&A en "Repaso por Unidades"
+                if (answerSelector) container.style.display = 'none';
             } else {
                 button.setAttribute('aria-expanded', 'true');
-                questionsContainer.classList.add('open');
-                icon.dataset.lucide = 'chevron-up';
+                container.classList.add('open');
+                if (icon) icon.dataset.lucide = 'chevron-up';
+                // Específico para Q&A en "Repaso por Unidades"
+                if (answerSelector) container.style.display = 'block';
             }
-            lucide.createIcons(); // Refrescar el ícono
+            if(icon) lucide.createIcons(); // Refrescar el ícono
         }
+        // --- FIN: Función de Acordeón MODIFICADA ---
 
         async function handleDeleteClick(button) {
             const id = button.dataset.id;
@@ -1647,7 +1752,7 @@
             try {
                 const docRef = doc(db, 'artifacts', appId, 'users', userId, 'subjects', currentSubject, 'saved_questions', id);
                 await deleteDoc(docRef);
-                // La tarjeta se borrará automáticamente gracias a onSnapshot
+                // La tarjeta se borrará automáticamente gracias a onSnapshot o recarga de pestaña
             } catch (error) {
                 console.error("Error al borrar Q&A:", error);
                 showModal(`No se pudo borrar la pregunta: ${error.message}`);
@@ -1719,7 +1824,7 @@
             }
         }
 
-        // --- NUEVO: Funciones para Pestaña "Repaso por Unidades" ---
+        // --- INICIO: Función MODIFICADA para "Repaso por Unidades" ---
         async function loadUnitsReview() {
             if (!userId || !currentSubject) {
                 clearUnitsUI();
@@ -1786,26 +1891,81 @@
                     const unitGroupEl = document.createElement('div');
                     unitGroupEl.className = 'unit-group';
                     
-                    const unitTitle = document.createElement('h3');
-                    unitTitle.className = 'unit-title';
-                    unitTitle.textContent = unit;
-                    unitGroupEl.appendChild(unitTitle);
+                    // Botón de Unidad
+                    const unitButton = document.createElement('button');
+                    unitButton.className = 'unit-toggle-btn';
+                    unitButton.setAttribute('aria-expanded', 'false');
+                    unitButton.innerHTML = `
+                        <span>${unit}</span>
+                        <span class="toggle-icon" data-lucide="chevron-down"></span>
+                    `;
+                    unitGroupEl.appendChild(unitButton);
+
+                    // Contenedor de Temas (oculto)
+                    const unitTopicsContainer = document.createElement('div');
+                    unitTopicsContainer.className = 'unit-topics-container';
+                    unitGroupEl.appendChild(unitTopicsContainer);
+
 
                     const sortedTopics = Object.keys(groupedByUnit[unit]).sort();
                     for (const topic of sortedTopics) {
-                        const topicTitle = document.createElement('h4');
-                        topicTitle.className = 'unit-topic-title';
-                        topicTitle.textContent = topic;
-                        unitGroupEl.appendChild(topicTitle);
+                        
+                        // Botón de Tema
+                        const topicButton = document.createElement('button');
+                        topicButton.className = 'topic-toggle-btn topic-toggle-btn-units';
+                        topicButton.setAttribute('aria-expanded', 'false');
+                        topicButton.innerHTML = `
+                            <span class="text-lg font-semibold">${topic} (${groupedByUnit[unit][topic].length})</span>
+                            <span class="toggle-icon" data-lucide="chevron-down"></span>
+                        `;
+                        unitTopicsContainer.appendChild(topicButton); // Add to unit container
+
+                        // Contenedor de Preguntas (oculto)
+                        const topicQuestionsContainer = document.createElement('div');
+                        topicQuestionsContainer.className = 'topic-questions-container';
+                        unitTopicsContainer.appendChild(topicQuestionsContainer);
+
 
                         groupedByUnit[unit][topic].forEach(doc => {
-                            // Usamos el helper sin controles de rating
-                            const card = createQACard(doc, false); 
-                            unitGroupEl.appendChild(card);
+                            // Wrapper para Q&A
+                            const qaWrapper = document.createElement('div');
+                            qaWrapper.className = 'qa-wrapper-units';
+
+                            // Botón de Pregunta (usa .qa-card para estilos)
+                            const questionButton = document.createElement('button');
+                            questionButton.className = 'question-toggle-btn-units qa-card';
+                            questionButton.setAttribute('aria-expanded', 'false');
+
+                            const questionContent = document.createElement('div');
+                            questionContent.className = 'question-content';
+
+                            const questionText = document.createElement('span');
+                            questionText.className = 'question-text question'; // Reusa estilo .question
+                            questionText.textContent = doc.question || 'Pregunta no encontrada';
+                            
+                            const deleteBtn = document.createElement('button');
+                            deleteBtn.className = 'delete-qa-btn';
+                            deleteBtn.dataset.id = doc.id;
+                            deleteBtn.innerHTML = '<svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.502 0c-.34.052-.68.107-1.022.166m11.48 0c.342.052.682.107 1.022.166m-5.462 0a48.108 48.108 0 00-3.478-.397m-1.246 0A48.258 48.258 0 0012 3c-1.37 0-2.714.098-4.022.282m0 0C7.644 3.37 6.64 3.655 5.752 4.043" /></svg>';
+
+                            questionContent.appendChild(questionText);
+                            questionContent.appendChild(deleteBtn);
+                            questionButton.appendChild(questionContent);
+
+                            // Contenedor de Respuesta (oculto)
+                            const answerContainer = document.createElement('div');
+                            answerContainer.className = 'answer-container-units'; // Estilo base, .open lo muestra
+                            answerContainer.innerHTML = convertMarkdownToHTML(doc.answer) || 'Respuesta no encontrada';
+
+                            qaWrapper.appendChild(questionButton);
+                            qaWrapper.appendChild(answerContainer);
+                            topicQuestionsContainer.appendChild(qaWrapper);
                         });
                     }
                     unitsOutput.appendChild(unitGroupEl);
                 }
+                
+                lucide.createIcons(); // Crear todos los íconos del acordeón
 
             } catch (error) {
                 console.error("Error en loadUnitsReview:", error);
@@ -1814,6 +1974,7 @@
                 unitsLoader.style.display = 'none';
             }
         }
+        // --- FIN: Función MODIFICADA para "Repaso por Unidades" ---
         
         // --- NUEVO: Función para actualizar barra de progreso general ---
         function updateUnitsProgress(savedCount, totalCount) {
